@@ -1,6 +1,5 @@
 import secrets
-
-from aes_block.aes_core import encrypt_block
+from .aes_block.aes_core import encrypt_block
 
 def init_generation(key):
     nonce = secrets.token_bytes(12)

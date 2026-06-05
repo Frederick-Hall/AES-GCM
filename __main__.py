@@ -1,4 +1,4 @@
-from gcm_cli import main
+from Scripts.gcm_cli import main
 
 if __name__=="__main__":
     main()

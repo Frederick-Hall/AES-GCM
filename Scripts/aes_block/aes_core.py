@@ -1,4 +1,3 @@
-import numpy as np
 from .aes_key_schedule import key_expansion
 from .aes_state import Matrix
 

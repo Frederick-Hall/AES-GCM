@@ -1,6 +1,4 @@
-import numpy as np
-
-from aes_block.aes_core import decrypt_block, encrypt_block
+from .aes_block.aes_core import encrypt_block
 
 class AuthenticationError(Exception):
     pass

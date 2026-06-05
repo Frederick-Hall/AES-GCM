@@ -13,8 +13,8 @@ import argparse
 import time
 import struct
 import getpass
-from core_encrypt import encrypt_main
-from core_decrypt import decrypt_main
+from .core_encrypt import encrypt_main
+from .core_decrypt import decrypt_main
     
 def build_parser():
     parser = argparse.ArgumentParser()
@@ -90,4 +90,4 @@ def main2():
 
     print(output)
 
-main2()
+#main2()
