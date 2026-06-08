@@ -14,19 +14,3 @@ def encrypt_block(data, key):
         matrix.xor_addition(round_keys[ii +1])
 
     return matrix.matrix.flatten("F").tobytes()
-
-
-def decrypt_block(data, key):
-    round_keys = key_expansion(key)
-    matrix = Matrix(data)
-
-    for ii in range(10):
-        matrix.xor_addition(round_keys[-(ii+1)])
-        if not (ii == 0):
-            matrix.inverse_mix_columns()
-        matrix.inverse_shift_rows()
-        matrix.inverse_substitution()
-    
-    matrix.xor_addition(round_keys[0])
-
-    return matrix.matrix.flatten("F").tobytes()

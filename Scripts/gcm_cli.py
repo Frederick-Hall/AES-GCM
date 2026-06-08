@@ -12,18 +12,27 @@ BASIC: [".txt", ".md"]
 import argparse
 import time
 import struct
-import getpass
+import secrets
 from .core_encrypt import encrypt_main
 from .core_decrypt import decrypt_main
     
-def build_parser():
-    parser = argparse.ArgumentParser()
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--encrypt", action="store_true", help="Encrypt the input")
-    group.add_argument("--decrypt", action="store_true", help="Decrypt the input")
-    parser.add_argument("--file", type=str, required=True, help="Filename for input (and output file if no output is given)")
-    parser.add_argument("--fileout", type=str, default=None, required=False, help="Filename for utput file")
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog        = "aes-gcm",
+        description = "AES-GCM authenticated encryption and decryption tool"
+    )
+
+    # mutually exclusive group — one of these is required
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("-e", "--encrypt", action="store_true", help="encrypt the input file")
+    mode.add_argument("-d", "--decrypt", action="store_true", help="decrypt the input file")
+
+    parser.add_argument("-f", "--file",    required=True,  metavar="<path>", help="path to input file")
+    parser.add_argument("-o", "--fileout", required=True,  metavar="<path>", help="path to output file")
+    parser.add_argument("-k", "--key", default=None, required=False, metavar="<path>", help="path to key file (generates new key if omitted)")
     return parser
+
 
 def create_aad(sender_id: int = 1, receiver_id: int = 2, version: int = 1) -> bytes:
     """
@@ -46,19 +55,23 @@ def check_key_validity(key):
     pass
 
 def main():
-    # Key logic
-    key = getpass.getpass("Enter your key: ")
-    check_key_validity(key)
-
     # CLI arguements
     parser = build_parser()
     args = parser.parse_args()
 
-    if not any([".txt", ".md"] in args.file):
+    '''if not any([".txt", ".md"] in args.file):
         raise TypeError("Error: Invalid file type. Choose from: .txt, .md")
-    
-    with open(args.file,  "rb") as f:
+    '''
+    with open(args.file, "rb") as f:
         inpt = f.read()
+
+    if args.key == None:
+        key = secrets.token_bytes(32)
+        with open("Key_used.txt", "wb") as f:
+            f.write(key)
+    else:
+        with open(args.key, "rb") as f:
+            key = f.read()
 
     # AAD
     AAD = create_aad()
@@ -68,26 +81,5 @@ def main():
     elif args.decrypt:
         output = decrypt_main(inpt, key)
 
-
-    fileout = args.file if args.fileout == None else args.fileout
-    with open(fileout, "wb") as f:
+    with open(args.fileout, "wb") as f:
         f.write(output)
-
-def main2():
-    #TESTING
-    key = 0xc1fb9117bb973fb9559244d624430b97.to_bytes(16, byteorder="big")
-    inpt = 0xc1fb9117bb973fb9559244d624430b97c1fb9117bb973fb9559244d624430b97c1fb9117bb973fb9559244d624430b97.to_bytes(48, byteorder="big")
-    encrypted = b'eD\xccs\xc7.\x83:\xc9T\x8f\xc7\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02j"\xb9R\x00\x0068~\x0c\xcbf\xb3F\xb6<\xcc\xe2\x1c,\xc6,#}\xe8x!\xdd\x93\xa1\xce\x9e\xe4]\x1b\x93\xabm\xe8^\xd7\xe7\x1b\x90q\xa9\xb0\xfc\'\xf2\x7f\xfb9z\xaf\xe6\xa1\xab\xa21\xfe\xf49I\xda\xa4\x9e#Y\xf8'
-    # AAD
-    AAD = create_aad()
-
-    encrypt = False
-
-    if encrypt:
-        output = encrypt_main(inpt, key, AAD)
-    else:
-        output = decrypt_main(encrypted, key)
-
-    print(output)
-
-#main2()
