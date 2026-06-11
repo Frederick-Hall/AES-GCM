@@ -37,13 +37,10 @@ options:
   -k, --key    <path>      path to key file (optional, generates if absent)
 ```
 
-Command using example files:
-```bash
-# Encryption
-python3 __main__.py -e -f Example.txt -o Encrypted.txt -k key.txt
+To reproduce AES testing run the following from the project root:
 
-# Decryption
-python3 __main__.py -d -f Encrypted.txt -o Decrypted.txt -k key.txt
+```bash
+python -m Testing.Test_AES
 ```
 
 ## Explanation of the algorithm
@@ -172,7 +169,7 @@ The important security note with this algorithm is the necessity for the nonce t
     └── gcm_cli.py
 ```
 
-## Project Colaborators
+## Project Collaborators
 
 Frederick Hall
 
