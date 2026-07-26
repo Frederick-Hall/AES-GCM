@@ -1,17 +1,11 @@
 from .aes_block.aes_core import encrypt_block
 
-class AuthenticationError(Exception):
-    pass
-
-def init_generation(P:bytes, key:bytes):
-    nonce = P[:12]
-
+def init_generation(nonce:bytes, key:bytes):
     H = encrypt_block(0x00.to_bytes(16, byteorder='big'), key)
 
     counter_0 = nonce + 0x01.to_bytes(4, byteorder='big')
-    EK0 = encrypt_block(counter_0, key)
-
-    return nonce, H, EK0
+    EK0 = int.from_bytes(encrypt_block(counter_0, key))
+    return H, EK0
 
 def to_blocks(x:bytes, length:int = 16):
     out = []
@@ -43,30 +37,39 @@ def gf_mul(X:int, H:int):
             H >>= 1
     return result
 
-def decrypt_main(C:bytes, key:bytes):
-    nonce, H, EK0 = init_generation(C, key)
+def decrypt_main(message:bytes, key:bytes):
+    nonce = message[:12]
+    AAD = message[12:28]
+    tag = message[-16:]
+    C = message[28:-16]
+
+    AAD_and_C = message[12:-16]
+
+    H, EK0 = init_generation(nonce, key)
     H = int.from_bytes(H, byteorder='big')
 
-    tag = C[-16:]
-    aad_and_c = C[12:-16]
-
     S = 0
-    for block in to_blocks(aad_and_c):
+    for block in to_blocks(AAD_and_C):
         S = gf_mul(S^block, H)
+    length_block = (8*len(AAD)).to_bytes(8, byteorder='big') + (8*len(C)).to_bytes(8, byteorder='big')
+    S ^= int.from_bytes(length_block, byteorder='big')
+    S = gf_mul(S, H)
+    tag = (S^EK0).to_bytes(16, byteorder="big")
 
-    if not S == tag:
-        raise AuthenticationError("Error: Invalid authentication - Cannot verify message validity")
+    try:
+        if S != tag:
+            raise ValueError("Error: Invalid authentication - Cannot verify message validity")
 
-    C = aad_and_c[16:] #assuming constant AAD of 16 bytes
+        P = b''
+        for ii in range(0, len(C), 16):
+            n = (ii // 16) + 2
+            block = nonce + n.to_bytes(4, byteorder='big')
+            enc_block = encrypt_block(block, key)
 
-    P = b''
-    for ii in range(0, len(C), 16):
-        block = nonce + ii.to_bytes(4, byteorder='big')
-        enc_block = encrypt_block(block, key)
+            Cn = C[ii : ii+16]
 
-        Cn = C[ii : ii+16]
+            Pn = int.from_bytes(enc_block, byteorder="big") ^ int.from_bytes(Cn, byteorder="big")
+            P += Pn.to_bytes(len(Cn), byteorder='big')
 
-        Pn = int.from_bytes(enc_block, byteorder="big") ^ int.from_bytes(Cn, byteorder="big")
-        P += Pn.to_bytes(len(Cn), byteorder='big')
-        
-    return P
+    except Exception as e:
+        print(e)

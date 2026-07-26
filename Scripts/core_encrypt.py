@@ -1,13 +1,14 @@
 import secrets
 from .aes_block.aes_core import encrypt_block
 
-def init_generation(key):
-    nonce = secrets.token_bytes(12)
+def init_generation(key, nonce):
+    if nonce == None:
+        nonce = secrets.token_bytes(12)
 
     H = encrypt_block(0x00.to_bytes(16, byteorder='big'), key)
 
     counter_0 = nonce + 0x01.to_bytes(4, byteorder='big')
-    EK0 = encrypt_block(counter_0, key)
+    EK0 = int.from_bytes(encrypt_block(counter_0, key))
 
     return nonce, H, EK0
 
@@ -51,8 +52,11 @@ def to_blocks(x:bytes, length:int = 16):
 
     return out
 
-def encrypt_main(P:bytes, key:bytes, AAD:bytes = b'') -> bytes:
-    nonce, H, EK0 = init_generation(key)
+def encrypt_main(P:bytes, key:bytes, AAD:bytes = b'', nonce = None) -> bytes:
+    if len(AAD) != 16:
+        faliure = True
+    
+    nonce, H, EK0 = init_generation(key, nonce)
     H = int.from_bytes(H, byteorder='big')
 
     S = 0
@@ -62,7 +66,8 @@ def encrypt_main(P:bytes, key:bytes, AAD:bytes = b'') -> bytes:
     C = b''
     for ii in range(0, len(P), 16):
         #Encryption step
-        block = nonce + ii.to_bytes(4, byteorder='big')
+        n = (ii // 16) + 2
+        block = nonce + n.to_bytes(4, byteorder='big')
         enc_block = encrypt_block(block, key)
         Pn = P[ii : ii+16]
 
@@ -84,6 +89,9 @@ def encrypt_main(P:bytes, key:bytes, AAD:bytes = b'') -> bytes:
     length_block = (8*len(AAD)).to_bytes(8, byteorder='big') + (8*len(C)).to_bytes(8, byteorder='big')
     S ^= int.from_bytes(length_block, byteorder='big')
     S = gf_mul(S, H)
-    S = S.to_bytes(16, byteorder="big")
+    tag = (S^EK0).to_bytes(16, byteorder="big")
 
-    return nonce + AAD + C + S
+    if faliure:
+        return "FAIL"
+    return nonce + AAD + C + tag
+ 
